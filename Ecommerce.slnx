@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Inventory/">
+    <Project Path="src/Inventory/Inventory.Api/Inventory.Api.csproj" />
+    <Project Path="src/Inventory/Inventory.Application/Inventory.Application.csproj" />
+    <Project Path="src/Inventory/Inventory.Infrastructure/Inventory.Infrastructure.csproj" />
+    <Project Path="src/Inventory/Inventory.Worker/Inventory.Worker.csproj" />
+  </Folder>
+  <Folder Name="/src/Order/">
+    <Project Path="src/Order/Order.Api/Order.Api.csproj" />
+    <Project Path="src/Order/Order.Application/Order.Application.csproj" />
+    <Project Path="src/Order/Order.Infrastructure/Order.Infrastructure.csproj" />
+    <Project Path="src/Order/Order.Worker/Order.Worker.csproj" />
+  </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/Ecommerce.Contracts/Ecommerce.Contracts.csproj" />
+    <Project Path="src/Shared/Ecommerce.Messaging/Ecommerce.Messaging.csproj" />
+    <Project Path="src/Shared/Ecommerce.Resilience/Ecommerce.Resilience.csproj" />
+  </Folder>
+</Solution>
