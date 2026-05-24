@@ -30,4 +30,10 @@ app.MapGet("/api/orders/{id:guid}", async (Guid id, IOrderService orders, Cancel
     return order is null ? Results.NotFound() : Results.Ok(order);
 });
 
+app.MapGet("/api/orders", async (IOrderService orders, CancellationToken ct) =>
+{
+    var allOrders = await orders.GetAllOrdersAsync(ct).ConfigureAwait(false);
+    return Results.Ok(allOrders);
+});
+
 app.Run();

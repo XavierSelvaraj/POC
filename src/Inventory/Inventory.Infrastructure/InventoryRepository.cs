@@ -183,6 +183,18 @@ public sealed class InventoryRepository : IInventoryService
             new { id, pending = OutboxStatus.Pending }).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<StockDto>> GetAllStockAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = new SqlConnection(_connectionString);
+        var stock = await connection.QueryAsync<StockDto>(
+            """
+            SELECT ProductId, Sku, AvailableQuantity
+            FROM Products
+            ORDER BY ProductId;
+            """).ConfigureAwait(false);
+        return stock.AsList();
+    }
+
     private static async Task EnqueueOutboxInTransactionAsync(
         SqlConnection connection,
         SqlTransaction transaction,

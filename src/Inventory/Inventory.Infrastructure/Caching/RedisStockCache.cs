@@ -80,6 +80,27 @@ public sealed class RedisStockCache
         }
     }
 
+    public async Task SetAllAsync(IEnumerable<StockDto> stocks, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _pipeline.ExecuteAsync(async token =>
+            {
+                var db = _redis.GetDatabase();
+                var json = JsonSerializer.Serialize(stocks, JsonOptions);
+                await db.StringSetAsync(
+                    "stock:allstocks",
+                    json,
+                    TimeSpan.FromSeconds(_options.StockCacheSeconds)).ConfigureAwait(false);
+            }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Redis set all failed");
+        }
+    }
+
+
     public async Task InvalidateAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         try
@@ -90,6 +111,43 @@ public sealed class RedisStockCache
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Redis invalidate failed for product {ProductId}", productId);
+        }
+    }
+
+    public async Task InvalidateAllStocksAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var db = _redis.GetDatabase();
+            await db.KeyDeleteAsync("stock:allstocks").ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Redis invalidate all stocks failed");
+        }
+    }
+
+    public async Task<IReadOnlyList<StockDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _pipeline.ExecuteAsync(async token =>
+            {
+                var db = _redis.GetDatabase(); 
+                var stocks = new List<StockDto>();
+                var value = await db.StringGetAsync("stock:allstocks").ConfigureAwait(false);
+                if (!value.IsNullOrEmpty)
+                {
+                    var stock = JsonSerializer.Deserialize<IReadOnlyList<StockDto>>(value.ToString(), JsonOptions);
+                    stocks.AddRange(stock);
+                }
+                return stocks;
+            }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Redis get all failed, falling back to database");
+            return Array.Empty<StockDto>();
         }
     }
 
@@ -105,6 +163,17 @@ public sealed class CachedInventoryService : IInventoryService
     {
         _repository = repository;
         _cache = cache;
+    }
+
+    public async Task<IReadOnlyList<StockDto>> GetAllStockAsync(CancellationToken cancellationToken = default)
+    {
+        var cached = await _cache.GetAllAsync(cancellationToken).ConfigureAwait(false);
+        if(cached.Any())
+            return cached;
+        
+        var data = await _repository.GetAllStockAsync(cancellationToken).ConfigureAwait(false);
+        await _cache.SetAllAsync(data, cancellationToken).ConfigureAwait(false);
+        return data;
     }
 
     public async Task<StockDto?> GetStockAsync(Guid productId, CancellationToken cancellationToken = default)

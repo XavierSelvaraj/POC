@@ -21,6 +21,12 @@ app.MapGet("/api/products/{id:guid}/stock", async (Guid id, IInventoryService in
     return stock is null ? Results.NotFound() : Results.Ok(stock);
 });
 
+app.MapGet("/api/stock", async (IInventoryService inventory, CancellationToken ct) =>
+{
+    var stock = await inventory.GetAllStockAsync(ct).ConfigureAwait(false);
+    return Results.Ok(stock);
+});
+
 app.MapPut("/api/products/{id:guid}/stock", async (Guid id, UpdateStockRequest request, IInventoryService inventory, RedisStockCache cache, CancellationToken ct) =>
 {
     if (request.AvailableQuantity < 0)
@@ -31,6 +37,7 @@ app.MapPut("/api/products/{id:guid}/stock", async (Guid id, UpdateStockRequest r
         return Results.NotFound();
 
     await cache.InvalidateAsync(id, ct).ConfigureAwait(false);
+    await cache.InvalidateAllStocksAsync(ct).ConfigureAwait(false);
     var stock = await inventory.GetStockAsync(id, ct).ConfigureAwait(false);
     return Results.Ok(stock);
 });

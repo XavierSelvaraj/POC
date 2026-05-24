@@ -167,4 +167,16 @@ public sealed class OrderRepository : IOrderService
             throw;
         }
     }
+
+    public async Task<IReadOnlyList<OrderDto>> GetAllOrdersAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = new SqlConnection(_connectionString);
+        var orders = await connection.QueryAsync<OrderDto>(
+            """
+            SELECT Id, ProductId, Quantity, Status, CreatedAt
+            FROM Orders
+            ORDER BY CreatedAt DESC;
+            """).ConfigureAwait(false);
+        return orders.AsList();
+    }
 }
